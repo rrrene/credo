@@ -41,17 +41,10 @@ defmodule Credo.Check.Refactor.NegatedConditionsWithElse do
       NOTE: A double negation like `!!result` is allowed, since it is not a
             negated condition (it coerces the value to a boolean).
       """
-    ]
+    ],
+    managed_traversal: :ast
 
-  @doc false
-  @impl true
-  def run(%SourceFile{} = source_file, params) do
-    ctx = Context.build(source_file, params, __MODULE__)
-    result = Credo.Code.prewalk(source_file, &walk/2, ctx)
-    result.issues
-  end
-
-  defp walk({:if, meta, arguments} = ast, ctx) do
+  def handle_walk({:if, meta, arguments} = ast, ctx) do
     negator = negated_condition(arguments)
 
     if negator && Credo.Code.Block.else_block?(ast) do
@@ -61,7 +54,7 @@ defmodule Credo.Check.Refactor.NegatedConditionsWithElse do
     end
   end
 
-  defp walk(ast, ctx) do
+  def handle_walk(ast, ctx) do
     {ast, ctx}
   end
 

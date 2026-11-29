@@ -1,12 +1,20 @@
 defmodule Credo.Check.Context do
   @moduledoc false
 
+  @type t :: %{
+          __ctx: map(),
+          source_file: Credo.SourceFile.t(),
+          params: map(),
+          issues: list(Credo.Issue.t())
+        }
+
   alias Credo.Check.Params
 
   @doc false
   def build(source_file, params, check_mod, merge_map \\ %{}) do
     Map.merge(
       %{
+        __ctx: %{},
         source_file: source_file,
         params: Params.get(params, check_mod),
         issues: []
