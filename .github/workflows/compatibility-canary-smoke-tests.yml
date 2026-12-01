@@ -115,8 +115,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: 26.2
-          elixir-version: 1.19.5
+          otp-version: 29.1
+          elixir-version: 1.20.5
       - run: mix deps.get
       - run: mix deps.compile
       - run: mix compile

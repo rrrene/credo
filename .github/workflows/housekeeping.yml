@@ -18,8 +18,8 @@ jobs:
           fetch-depth: 0
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: 27.3
-          elixir-version: 1.19.5
+          otp-version: 29.1
+          elixir-version: 1.20.5
       - run: mix deps.get
       - run: mix compile
       - run: mix format --check-formatted
@@ -33,8 +33,8 @@ jobs:
           fetch-depth: 0
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: 27.3
-          elixir-version: 1.19.5
+          otp-version: 29.1
+          elixir-version: 1.20.5
       - run: mix deps.get
       - run: mix test test/credo/check/housekeeping_check_trigger.exs
 
@@ -47,8 +47,8 @@ jobs:
           fetch-depth: 0
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: 27.3
-          elixir-version: 1.19.5
+          otp-version: 29.1
+          elixir-version: 1.20.5
       - run: mix deps.get
       - run: mix test test/credo/check/housekeeping_check_ids.exs
 
@@ -61,8 +61,8 @@ jobs:
           fetch-depth: 0
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: 27.3
-          elixir-version: 1.19.5
+          otp-version: 29.1
+          elixir-version: 1.20.5
       - run: mix deps.get
       - run: mix test test/credo/check/housekeeping_check_params.exs
 
@@ -75,8 +75,8 @@ jobs:
           fetch-depth: 0
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: 27.3
-          elixir-version: 1.19.5
+          otp-version: 29.1
+          elixir-version: 1.20.5
       - run: mix deps.get
       - run: ASSERT_TRIGGERS=1 mix test
 
@@ -89,7 +89,7 @@ jobs:
           fetch-depth: 0
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: 27.3
-          elixir-version: 1.19.5
+          otp-version: 29.1
+          elixir-version: 1.20.5
       - run: mix deps.get
       - run: mix deps.compile 2>&1 | ./test/error_if_warnings.sh

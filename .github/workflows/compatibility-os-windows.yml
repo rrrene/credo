@@ -20,8 +20,8 @@ jobs:
           fetch-depth: 0
       - uses: erlef/setup-beam@v1
         with:
-          otp-version: 26.2
-          elixir-version: 1.17.3
+          otp-version: 29.1
+          elixir-version: 1.20.5
       - run: mix deps.get
       - run: mix deps.compile
       - run: |
