@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0-rc.0
+
+The topic for Credo 1.8 is "faster CI builds".
+
+- managed traversal - only traverse files once for all checks instead of taversing for every check
+- faster file lookups
+- own tokenizer
+
 ## 1.7.19
 
 - Fix compatibility & compiler warnings with Elixir 1.20.0

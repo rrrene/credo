@@ -414,17 +414,6 @@ defmodule Credo.ConfigFile do
     }
   end
 
-  # this def catches all the cases where no valid key was found in `checks_map_other`
-  def merge_checks(%__MODULE__{checks: %{enabled: checks_base_enabled}}, %__MODULE__{
-        checks: %{}
-      })
-      when is_list(checks_base_enabled) do
-    base = %__MODULE__{checks: %{enabled: checks_base_enabled}}
-    other = %__MODULE__{checks: []}
-
-    merge_checks(base, other)
-  end
-
   def merge_checks(base, other) when is_list(base) and is_list(other) do
     Keyword.merge(base, other)
   end
