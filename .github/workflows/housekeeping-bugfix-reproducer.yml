@@ -21,7 +21,12 @@ jobs:
 
       - name: Check changes to lib/
         id: check_changes
-        run: echo "::set-output name=changes_to_lib::$(git diff --name-only master | grep "^lib")"
+        run: |
+          {
+            echo "changes_to_lib<<CHANGES_EOF"
+            git diff --name-only master | grep "^lib" || true
+            echo "CHANGES_EOF"
+          } >> "$GITHUB_OUTPUT"
 
       - name: There are changes to lib/
         if: "contains(steps.check_changes.outputs.changes_to_lib, 'lib')"
