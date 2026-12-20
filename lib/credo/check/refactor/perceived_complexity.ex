@@ -39,8 +39,9 @@ defmodule Credo.Check.Refactor.PerceivedComplexity do
     cond: 1
   ]
 
-  # exception for `__using__` macros
-  def handle_walk({:defmacro, _, [{:__using__, _, _}, _]} = ast, ctx) do
+  # exception for `__using__` and `__before_compile__` macros
+  def handle_walk({:defmacro, _, [{name, _, _}, _]} = ast, ctx)
+      when name in [:__using__, :__before_compile__] do
     {ast, ctx}
   end
 

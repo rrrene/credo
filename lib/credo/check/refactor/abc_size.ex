@@ -55,7 +55,8 @@ defmodule Credo.Check.Refactor.ABCSize do
 
   defp traverse_for_ecto(ast, false), do: {ast, false}
 
-  defp walk({:defmacro, _, [{:__using__, _, _}, _]} = ast, ctx) do
+  defp walk({:defmacro, _, [{name, _, _}, _]} = ast, ctx)
+       when name in [:__using__, :__before_compile__] do
     {ast, ctx}
   end
 
