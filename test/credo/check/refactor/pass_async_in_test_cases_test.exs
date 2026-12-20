@@ -135,4 +135,19 @@ defmodule Credo.Check.Refactor.PassAsyncInTestCasesTest do
       |> assert_issue(%{line_no: 2, trigger: "use", message: ~r/comment explaining why/})
     end
   end
+
+  test "it does not ignore `use Credo.Test.Case` if other `ignore_modules_using` is containing other modules" do
+    ~S'''
+    defmodule FooTest do
+      use Credo.Test.Case
+    end
+
+    defmodule BarTest do
+      use Credo.Test.Case, other: :option
+    end
+    '''
+    |> to_source_file()
+    |> run_check(@described_check, ignore_modules_using: [MyApp.DataCase, ConnCase, Foo.Bar.BazCase])
+    |> assert_issues(2)
+  end
 end
