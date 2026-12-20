@@ -18,6 +18,21 @@ defmodule Credo.Check.Refactor.PassAsyncInTestCasesTest do
     |> refute_issues()
   end
 
+  test "it ignores `use Credo.Test.Case` which is async by default" do
+    ~S'''
+    defmodule FooTest do
+      use Credo.Test.Case
+    end
+
+    defmodule BarTest do
+      use Credo.Test.Case, other: :option
+    end
+    '''
+    |> to_source_file()
+    |> run_check(@described_check)
+    |> refute_issues()
+  end
+
   for case_name <- ~w[MyApp.DataCase ConnCase Foo.Bar.BazCase] do
     #
     # cases NOT raising issues

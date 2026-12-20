@@ -36,7 +36,11 @@ defmodule Credo.Check.Refactor.PassAsyncInTestCases do
     if String.ends_with?(module_name, "Case") do
       case Keyword.fetch(options, :async) do
         :error ->
-          {ast, put_issue(ctx, issue_for(ctx, meta, :default))}
+          if async_by_default?(module_namespace) do
+            {ast, ctx}
+          else
+            {ast, put_issue(ctx, issue_for(ctx, meta, :default))}
+          end
 
         {:ok, false} ->
           handle_explicit_async_false(ast, ctx)
@@ -53,7 +57,7 @@ defmodule Credo.Check.Refactor.PassAsyncInTestCases do
   defp walk({:use, meta, [{_op, _meta, module_namespace}]} = ast, ctx) do
     module_name = Credo.Code.Name.last(module_namespace)
 
-    if String.ends_with?(module_name, "Case") do
+    if String.ends_with?(module_name, "Case") and not async_by_default?(module_namespace) do
       {ast, put_issue(ctx, issue_for(ctx, meta, :default))}
     else
       {ast, ctx}
@@ -63,6 +67,9 @@ defmodule Credo.Check.Refactor.PassAsyncInTestCases do
   defp walk(ast, ctx) do
     {ast, ctx}
   end
+
+  # `Credo.Test.Case` is `async: true` unless told otherwise.
+  defp async_by_default?(module_namespace), do: module_namespace == [:Credo, :Test, :Case]
 
   defp handle_explicit_async_false({:use, meta, _} = ast, ctx) do
     if ctx.params.force_comment_on_explicit_false and not has_comment?(ctx, meta[:line]) do
