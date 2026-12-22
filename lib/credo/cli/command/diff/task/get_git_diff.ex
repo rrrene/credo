@@ -124,6 +124,11 @@ defmodule Credo.CLI.Command.Diff.Task.GetGitDiff do
     parent_pid = self()
 
     spawn(fn ->
+      # Some formatters (e.g. SARIF) write to stdout directly instead of going
+      # through `Shell`, so we also discard anything written to this process' stdout.
+      {:ok, discarded_output} = StringIO.open("")
+      Process.group_leader(self(), discarded_output)
+
       Shell.suppress_output(fn ->
         argv = previous_argv ++ ["--working-dir", previous_dirname]
 

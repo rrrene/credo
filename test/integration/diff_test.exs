@@ -105,4 +105,22 @@ defmodule Credo.DiffTest do
     assert exec.cli_options.command == "diff"
     assert issues == []
   end
+
+  test "it should only print the SARIF of the current run (using --format sarif)" do
+    sarif =
+      ExUnit.CaptureIO.capture_io(fn ->
+        ExUnit.CaptureLog.capture_log(fn ->
+          Credo.run(["diff", "--format", "sarif", @fixture_integration_cloned_repo])
+        end)
+      end)
+
+    assert %{"runs" => [run]} = Jason.decode!(sarif)
+    assert run["tool"]["driver"]["name"] == "Credo"
+
+    # the SARIF of the analysis of the previous ref (in a temporary directory) is not printed
+    assert String.ends_with?(
+             run["originalUriBaseIds"]["ROOTPATH"]["uri"],
+             @fixture_integration_cloned_repo <> "/"
+           )
+  end
 end
