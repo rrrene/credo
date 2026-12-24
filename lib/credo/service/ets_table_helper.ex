@@ -63,6 +63,7 @@ defmodule Credo.Service.ETSTableHelper do
       :ets.new(table_name, [
         :named_table,
         :public,
+        :compressed,
         read_concurrency: true,
         write_concurrency: true
       ])
