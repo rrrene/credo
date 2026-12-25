@@ -538,6 +538,69 @@ defmodule Credo.ConfigFileTest do
     assert_sorted_equality(expected, ConfigFile.merge_checks(base, other))
   end
 
+  test "merge_checks enables `:extra` checks which are disabled in the base config" do
+    base = %ConfigFile{
+      checks: %{
+        enabled: [
+          {Credo.Check.Consistency.Tabs, []}
+        ],
+        disabled: [
+          {Credo.Check.Consistency.SpaceInParentheses, []},
+          {Credo.Check.Consistency.SpaceAroundOperators, [ignore: [:|]]},
+          {Credo.Check.Design.AliasUsage, []},
+          {Credo.Check.Design.TagTODO, []}
+        ]
+      }
+    }
+
+    other = %ConfigFile{
+      checks: %{
+        extra: [
+          {Credo.Check.Consistency.SpaceInParentheses, []},
+          {Credo.Check.Consistency.SpaceAroundOperators, [ignore: [:+]]},
+          {Credo.Check.Design.AliasUsage, false}
+        ]
+      }
+    }
+
+    expected = %{
+      enabled: [
+        {Credo.Check.Consistency.Tabs, []},
+        {Credo.Check.Consistency.SpaceInParentheses, []},
+        {Credo.Check.Consistency.SpaceAroundOperators, [ignore: [:+]]}
+      ],
+      disabled: [
+        {Credo.Check.Design.AliasUsage, []},
+        {Credo.Check.Design.TagTODO, []}
+      ]
+    }
+
+    assert_sorted_equality(expected, ConfigFile.merge_checks(base, other))
+  end
+
+  test "merge_checks does not enable `:extra` checks which are disabled in the same config" do
+    base = %ConfigFile{
+      checks: %{
+        enabled: [{Credo.Check.Consistency.Tabs, []}],
+        disabled: [{Credo.Check.Design.TagTODO, []}]
+      }
+    }
+
+    other = %ConfigFile{
+      checks: %{
+        extra: [{Credo.Check.Design.TagTODO, []}],
+        disabled: [{Credo.Check.Design.TagTODO, [exit_status: 0]}]
+      }
+    }
+
+    expected = %{
+      enabled: [{Credo.Check.Consistency.Tabs, []}],
+      disabled: [{Credo.Check.Design.TagTODO, [exit_status: 0]}]
+    }
+
+    assert_sorted_equality(expected, ConfigFile.merge_checks(base, other))
+  end
+
   test "merges lists of checks semantically" do
     base = [
       {Credo.Check.Consistency.ExceptionNames, []},
