@@ -71,7 +71,7 @@ defmodule Credo.Code.Scope do
   def scope_info_list(ast) do
     {_, scope_info_list} = Macro.prewalk(ast, [], &traverse_modules(&1, &2, nil, nil))
 
-    Enum.reverse(scope_info_list)
+    scope_info_list
   end
 
   defp traverse_modules({:defmodule, meta, arguments} = ast, acc, current_scope, _current_op)
@@ -88,7 +88,7 @@ defmodule Credo.Code.Scope do
     {_, def_scope_infos} =
       Macro.prewalk(arguments, [], &traverse_defs(&1, &2, scope_name, :defmodule))
 
-    new_acc = (acc ++ [defmodule_scope_info]) ++ def_scope_infos
+    new_acc = def_scope_infos ++ [defmodule_scope_info | acc]
 
     {nil, new_acc}
   end
@@ -96,7 +96,7 @@ defmodule Credo.Code.Scope do
   defp traverse_modules({_op, meta, _arguments} = ast, acc, current_scope, current_op) do
     scope_info = {meta[:line], current_op, current_scope}
 
-    {ast, acc ++ [scope_info]}
+    {ast, [scope_info | acc]}
   end
 
   defp traverse_modules(ast, acc, _current_scope, _current_op) do
@@ -107,7 +107,7 @@ defmodule Credo.Code.Scope do
        when is_list(arguments) do
     {_, scopes} = Macro.prewalk(ast, [], &traverse_modules(&1, &2, current_scope, :defmodule))
 
-    {nil, acc ++ scopes}
+    {nil, scopes ++ acc}
   end
 
   for op <- @def_ops do
@@ -122,7 +122,7 @@ defmodule Credo.Code.Scope do
 
       scope_info = {meta[:line], unquote(op), scope_name}
 
-      new_acc = acc ++ [scope_info]
+      new_acc = [scope_info | acc]
 
       {nil, new_acc}
     end
@@ -131,7 +131,7 @@ defmodule Credo.Code.Scope do
   defp traverse_defs({_op, meta, _arguments} = ast, acc, current_scope, current_op) do
     scope_info = {meta[:line], current_op, current_scope}
 
-    {ast, acc ++ [scope_info]}
+    {ast, [scope_info | acc]}
   end
 
   defp traverse_defs(ast, acc, _current_scope, _current_op) do
