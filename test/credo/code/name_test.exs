@@ -105,6 +105,20 @@ defmodule Credo.Code.NameTest do
     assert mod_list |> Name.full() == expected
   end
 
+  test "returns full name for a call on a module attribute" do
+    ast = Code.string_to_quoted!("@for.t()")
+
+    expected = "@for.t"
+    assert ast |> Name.full() == expected
+  end
+
+  test "returns full name for a call on an unquoted module" do
+    ast = Code.string_to_quoted!("unquote(credo_code).t()")
+
+    expected = "unquote(credo_code).t"
+    assert ast |> Name.full() == expected
+  end
+
   #
   # parts_count
   #

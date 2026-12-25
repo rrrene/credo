@@ -94,6 +94,35 @@ defmodule Credo.Check.Readability.SpecParameterNamesTest do
     |> assert_issue(%{trigger: "SourceFile.t"})
   end
 
+  test "it should report a spec with an unnamed parameter using `@for.t()`" do
+    ~S'''
+    defimpl CredoSampleProtocol, for: CredoSampleModule do
+      @spec serialize(@for.t(), non_neg_integer()) :: binary()
+      def serialize(value, _max), do: value
+    end
+    '''
+    |> to_source_file
+    |> run_check(@described_check)
+    |> assert_issues(2)
+    |> assert_issues_match([%{trigger: "@for.t"}, %{trigger: "non_neg_integer()"}])
+  end
+
+  test "it should report a spec with an unnamed parameter using `unquote(module).t()`" do
+    ~S'''
+    defmodule CredoSampleModule do
+      defmacro __using__(module) do
+        quote do
+          @spec dump(unquote(module).t()) :: binary()
+          def dump(value), do: value
+        end
+      end
+    end
+    '''
+    |> to_source_file
+    |> run_check(@described_check)
+    |> assert_issue(%{trigger: "unquote(module).t"})
+  end
+
   test "it should report a spec with unnamed parameters /2" do
     ~S'''
     defmodule CredoSampleModule do
