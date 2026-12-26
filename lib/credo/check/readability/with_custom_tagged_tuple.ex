@@ -41,7 +41,7 @@ defmodule Credo.Check.Readability.WithCustomTaggedTuple do
     ],
     managed_traversal: :ast
 
-  def handle_walk({:with, _meta, args}, ctx) do
+  def handle_walk({:with, _meta, args}, ctx) when is_list(args) do
     issues =
       args
       |> Stream.map(&issue_or_nil(&1, ctx))

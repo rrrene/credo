@@ -22,6 +22,21 @@ defmodule Credo.Check.Readability.WithCustomTaggedTupleTest do
     |> refute_issues()
   end
 
+  test "it should NOT report a variable named `with`" do
+    ~S'''
+    defmodule Test do
+      def run(with) do
+        with = [with | default()]
+
+        {with, IO.inspect(with)}
+      end
+    end
+    '''
+    |> to_source_file()
+    |> run_check(@described_check)
+    |> refute_issues()
+  end
+
   #
   # cases raising issues
   #
