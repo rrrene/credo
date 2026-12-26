@@ -18,6 +18,22 @@ defmodule Credo.Check.Refactor.PassAsyncInTestCasesTest do
     |> refute_issues()
   end
 
+  test "it ignores `use` statements without a single module name" do
+    ~S'''
+    defmodule FooTest do
+      use Poison.{Encode, Pretty}
+      use Poison.{Encode, Pretty}, some: :option
+      use unquote(test_case)
+      use unquote(test_case), some: :option
+      use @test_case
+      use @test_case, some: :option
+    end
+    '''
+    |> to_source_file()
+    |> run_check(@described_check)
+    |> refute_issues()
+  end
+
   test "it ignores `use Credo.Test.Case` which is async by default" do
     ~S'''
     defmodule FooTest do

@@ -38,7 +38,7 @@ defmodule Credo.Check.Refactor.PassAsyncInTestCases do
   end
 
   # `use` with options
-  defp walk({:use, meta, [{_, _meta, module_namespace}, [_ | _] = options]} = ast, ctx) do
+  defp walk({:use, meta, [{:__aliases__, _meta, module_namespace}, [_ | _] = options]} = ast, ctx) do
     module_name = Credo.Code.Name.last(module_namespace)
     likely_test_module? = String.ends_with?(module_name, "Case")
 
@@ -59,7 +59,7 @@ defmodule Credo.Check.Refactor.PassAsyncInTestCases do
   end
 
   # `use` without options
-  defp walk({:use, meta, [{_op, _meta, module_namespace}]} = ast, ctx) do
+  defp walk({:use, meta, [{:__aliases__, _meta, module_namespace}]} = ast, ctx) do
     module_name = Credo.Code.Name.last(module_namespace)
 
     if String.ends_with?(module_name, "Case") and not ignored_module?(module_namespace, ctx.params) do

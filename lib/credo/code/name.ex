@@ -80,6 +80,11 @@ defmodule Credo.Code.Name do
     full([struct_name, field_name])
   end
 
+  # calls on anything else, e.g. `@for.t()` or `unquote(module).t()`
+  def full({{:., _, [{_, _, _} = left, name]}, _, []}) when is_atom(name) do
+    full([full(left), name])
+  end
+
   def full({:@, _, [{name, _, nil}]}) when is_atom(name) do
     "@#{name}"
   end
