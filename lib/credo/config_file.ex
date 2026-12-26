@@ -403,8 +403,14 @@ defmodule Credo.ConfigFile do
     base = normalize_check_tuples(checks_base_enabled)
     other = normalize_check_tuples(checks_other[:extra])
 
+    # `:extra` enables the given checks, even if they are listed as `:disabled` in the base config
+    re_enabled = for {check, params} <- other, params != false, do: check
+
     disabled =
-      merge_checks(List.wrap(Map.get(checks_base, :disabled)), List.wrap(checks_other[:disabled]))
+      checks_base[:disabled]
+      |> normalize_check_tuples()
+      |> Keyword.drop(re_enabled)
+      |> merge_checks(normalize_check_tuples(checks_other[:disabled]))
 
     enabled = merge_checks(base, other) |> Keyword.drop(Keyword.keys(disabled))
 
