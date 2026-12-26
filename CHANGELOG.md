@@ -2,11 +2,21 @@
 
 ## 1.8.0-rc.0
 
-The topic for Credo 1.8 is "faster CI builds".
+The topic for Credo 1.8 is "faster CI builds", especially for larger codebases.
 
-- managed traversal - only traverse files once for all checks instead of taversing for every check
-- faster file lookups
-- own tokenizer
+## Doing less
+
+- less iteration through managed traversal 
+- only traverse files once for all checks instead of taversing for every check
+- less file-access through faster file lookups
+
+## Inlining the Tokenizer
+
+- more acurate and faster consistency checks through own tokenizer
+
+## Avoiding OOM on large codebases
+
+- less memory usage through compressed ETS tables
 
 ## 1.7.19
 
