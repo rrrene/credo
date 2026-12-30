@@ -65,26 +65,22 @@ defmodule Credo.Check.Warning.ExpensiveEmptyEnumCheck do
   defp expensive_call({:|>, _, [_input, call]}), do: expensive_call(call, :piped)
   defp expensive_call(call), do: expensive_call(call, :direct)
 
-  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, args}, :direct)
-       when is_list(args) and length(args) == 1,
-       do: {"Enum.count", "`Enum.empty?/1`"}
+  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, [_arg]}, :direct),
+    do: {"Enum.count", "`Enum.empty?/1`"}
 
-  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, args}, :direct)
-       when is_list(args) and length(args) == 2,
-       do: {"Enum.count", "`not Enum.any?/2`"}
+  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, [_enum, _fun]}, :direct),
+    do: {"Enum.count", "`not Enum.any?/2`"}
 
-  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, args}, :piped)
-       when is_list(args) and length(args) == 0,
-       do: {"Enum.count", "`Enum.empty?/1`"}
+  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, []}, :piped),
+    do: {"Enum.count", "`Enum.empty?/1`"}
 
-  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, args}, :piped)
-       when is_list(args) and length(args) == 1,
-       do: {"Enum.count", "`not Enum.any?/2`"}
+  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, [_fun]}, :piped),
+    do: {"Enum.count", "`not Enum.any?/2`"}
 
-  defp expensive_call({:length, _, args}, :direct) when is_list(args) and length(args) == 1,
+  defp expensive_call({:length, _, [_arg]}, :direct),
     do: {"length", "comparing against an empty list"}
 
-  defp expensive_call({:length, _, args}, :piped) when is_list(args) and length(args) == 0,
+  defp expensive_call({:length, _, []}, :piped),
     do: {"length", "comparing against an empty list"}
 
   defp expensive_call(_call, _kind), do: nil
