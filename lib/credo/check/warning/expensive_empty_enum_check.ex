@@ -26,34 +26,26 @@ defmodule Credo.Check.Warning.ExpensiveEmptyEnumCheck do
     ],
     managed_traversal: :ast
 
-  @enum_count_pattern quote do: {{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, _}
-  @length_pattern quote do: {:length, _, [_]}
-
-  @comparisons [{@enum_count_pattern, "Enum.count"}, {@length_pattern, "length"}]
-
   @operators [:==, :!=, :===, :!==, :>, :<, :>=, :<=]
 
-  for {pattern, trigger} <- @comparisons do
-    # Comparisons against 0
-    def handle_walk({op, meta, [unquote(pattern) = pattern, 0]} = ast, ctx) when op in @operators do
-      {ast, put_issue(ctx, issue_for(ctx, meta, unquote(trigger), suggest(pattern)))}
-    end
+  def handle_walk({op, meta, [lhs, rhs]} = ast, ctx) when op in @operators do
+    cond do
+      expensive_call = expensive_call(lhs) ->
+        if empty_comparison?(op, rhs, :left) do
+          {ast, put_issue(ctx, issue_for(ctx, meta, expensive_call))}
+        else
+          {ast, ctx}
+        end
 
-    def handle_walk({op, meta, [0, unquote(pattern) = pattern]} = ast, ctx) when op in @operators do
-      {ast, put_issue(ctx, issue_for(ctx, meta, unquote(trigger), suggest(pattern)))}
-    end
+      expensive_call = expensive_call(rhs) ->
+        if empty_comparison?(op, lhs, :right) do
+          {ast, put_issue(ctx, issue_for(ctx, meta, expensive_call))}
+        else
+          {ast, ctx}
+        end
 
-    # Comparisons against 1
-    def handle_walk({:>=, meta, [unquote(pattern) = pattern, 1]} = ast, ctx) do
-      {ast, put_issue(ctx, issue_for(ctx, meta, unquote(trigger), suggest(pattern)))}
-    end
-
-    def handle_walk({:<, meta, [unquote(pattern) = pattern, 1]} = ast, ctx) do
-      {ast, put_issue(ctx, issue_for(ctx, meta, unquote(trigger), suggest(pattern)))}
-    end
-
-    def handle_walk({:<=, meta, [1, unquote(pattern) = pattern]} = ast, ctx) do
-      {ast, put_issue(ctx, issue_for(ctx, meta, unquote(trigger), suggest(pattern)))}
+      true ->
+        {ast, ctx}
     end
   end
 
@@ -61,11 +53,43 @@ defmodule Credo.Check.Warning.ExpensiveEmptyEnumCheck do
     {ast, ctx}
   end
 
-  defp suggest({:length, _, _args}), do: "comparing against an empty list"
-  defp suggest({_pattern, _, [_p1, _p2]}), do: "`not Enum.any?/2`"
-  defp suggest({_pattern, _, [_p1]}), do: "`Enum.empty?/1`"
+  # Any comparison against 0 is an emptiness check, as are `count >= 1`,
+  # `count < 1`, `1 <= count` and `1 > count`.
+  defp empty_comparison?(_op, 0, _side), do: true
+  defp empty_comparison?(op, 1, :left) when op in [:>=, :<], do: true
+  defp empty_comparison?(op, 1, :right) when op in [:<=, :>], do: true
+  defp empty_comparison?(_op, _value, _side), do: false
 
-  defp issue_for(ctx, meta, trigger, suggestion) do
+  # Returns {trigger, suggestion} for `Enum.count/1`, `Enum.count/2` and
+  # `length/1` calls, including when the enum/list is piped into them.
+  defp expensive_call({:|>, _, [_input, call]}), do: expensive_call(call, :piped)
+  defp expensive_call(call), do: expensive_call(call, :direct)
+
+  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, args}, :direct)
+       when is_list(args) and length(args) == 1,
+       do: {"Enum.count", "`Enum.empty?/1`"}
+
+  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, args}, :direct)
+       when is_list(args) and length(args) == 2,
+       do: {"Enum.count", "`not Enum.any?/2`"}
+
+  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, args}, :piped)
+       when is_list(args) and length(args) == 0,
+       do: {"Enum.count", "`Enum.empty?/1`"}
+
+  defp expensive_call({{:., _, [{:__aliases__, _, [:Enum]}, :count]}, _, args}, :piped)
+       when is_list(args) and length(args) == 1,
+       do: {"Enum.count", "`not Enum.any?/2`"}
+
+  defp expensive_call({:length, _, args}, :direct) when is_list(args) and length(args) == 1,
+    do: {"length", "comparing against an empty list"}
+
+  defp expensive_call({:length, _, args}, :piped) when is_list(args) and length(args) == 0,
+    do: {"length", "comparing against an empty list"}
+
+  defp expensive_call(_call, _kind), do: nil
+
+  defp issue_for(ctx, meta, {trigger, suggestion}) do
     format_issue(
       ctx,
       message: "Using `#{trigger}/1` is expensive, prefer #{suggestion}.",
