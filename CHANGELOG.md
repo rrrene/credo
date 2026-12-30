@@ -2,21 +2,73 @@
 
 ## 1.8.0-rc.0
 
-The topic for Credo 1.8 is "faster CI builds", especially for larger codebases.
+- Credo now supports `--format github` to format output for GitHub Actions annotations
+- `Readability.SinglePipe` now supports `:allow_lists` and `:allow_maps` parameters
+- `Design.AliasUsage` now supports an `:include_struct_literals` parameter
 
-## Doing less
+But the main topic for Credo 1.8 will be "faster CI builds", especially for larger codebases.
 
-- less iteration through managed traversal 
-- only traverse files once for all checks instead of taversing for every check
-- less file-access through faster file lookups
+### Doing less
 
-## Inlining the Tokenizer
+This version of Credo introduces a new option for `Credo.Check` which introduces `:managed_traversal`:
 
-- more acurate and faster consistency checks through own tokenizer
+```elixir
+defmodule MyCheck do
+  use Credo.Check,
+    id: "EX5042",
+    # ...
+    managed_traversal: :ast
 
-## Avoiding OOM on large codebases
+  def handle_walk(ast, ctx) do
+    {ast, ctx}
+  end
+end
+```
 
-- less memory usage through compressed ETS tables
+When specifying `managed_traversal: :ast` Credo automatically calls `handle_walk/2` with every AST node it traverses. This way, Credo only traverses each file once for (almost) all checks instead of traversing every file for every check.
+
+If you need specific setup for your context, implement `build_context/2`
+
+```elixir
+defmodule MyCheck do
+  use Credo.Check,
+    id: "EX5042",
+    # ...
+    managed_traversal: :ast
+
+  def build_context(source_file, params) do
+    Context.build(source_file, params, __MODULE__, %{foo: []})
+  end
+
+  def handle_walk(ast, ctx) do
+    {ast, ctx}
+  end
+end
+```
+
+Credo 1.8 is also accessing the filesystem less, which will speed up analysis overall.
+
+### Forking the Tokenizer
+
+Up until now, Credo has used Elixir's `:elixir_tokenizer`, which had two disadvantages: it was a private API of Elixir and it was build for compilation, not analysis.
+
+`CredoTokenizer` is a fork of Elixir's tokenizer with an API that will evolve around analysis rather than compiling.
+
+### Avoiding OOM on large codebases
+
+Credo is now using less memory by using compressed ETS tables.
+
+### New checks
+
+- `Credo.Check.Design.DeprecatedChecksConfig`
+- `Credo.Check.Design.MissingCheckInConfig`
+- `Credo.Check.Design.RedundantConfigComments`
+- `Credo.Check.Readability.CaptureOperator`
+- `Credo.Check.Readability.SpecParameterNames`
+- `Credo.Check.Readability.UnusedFunctionParameterPattern`
+- `Credo.Check.Refactor.PreferDateTimeShift`
+- `Credo.Check.Warning.ForbiddenFunction`
+
 
 ## 1.7.19
 
