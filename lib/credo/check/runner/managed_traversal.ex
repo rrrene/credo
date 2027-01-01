@@ -1,39 +1,37 @@
 defmodule Credo.Check.Runner.ManagedTraversal do
-  alias Credo.Check.Params
+  alias Credo.Check.Runner.RelevantFiles
+  alias Credo.Execution
 
-  def build_context_for_all_checks(source_file, check_tuples, filenames) do
-    check_tuples
-    |> Enum.filter(&run_check_for_file?(&1, source_file.filename, filenames))
-    |> Enum.map(fn {check, params} ->
+  @doc """
+  Returns a list of `{source_file, check_tuples}` with the checks that should run on each source file.
+  """
+  def source_files_with_checks(exec, check_tuples) do
+    check_tuples_by_filename =
+      check_tuples
+      |> Enum.reverse()
+      |> Enum.reduce(%{}, fn {check, params} = check_tuple, acc ->
+        exec
+        |> RelevantFiles.for_check(check, params)
+        |> Enum.reduce(acc, fn source_file, acc ->
+          Map.update(acc, source_file.filename, [check_tuple], &[check_tuple | &1])
+        end)
+      end)
+
+    for source_file <- Execution.get_source_files(exec),
+        check_tuples = check_tuples_by_filename[source_file.filename] do
+      {source_file, check_tuples}
+    end
+  end
+
+  def build_context_for_all_checks(source_file, check_tuples) do
+    Map.new(check_tuples, fn {check, params} ->
       {check, check.build_context(source_file, params)}
     end)
-    |> Map.new()
   end
 
   def append_issues_from_context_for_all(ctx, exec) do
     issues = Enum.flat_map(ctx, fn {check, %{__ctx: _} = check_ctx} -> check.issues_from_context(check_ctx) end)
 
     Credo.Execution.ExecutionIssues.append(exec, issues)
-  end
-
-  defp run_check_for_file?({check, params}, filename, known_files) do
-    files_included = Params.files_included(params, check, known_files)
-    files_excluded = Params.files_excluded(params, check)
-
-    file_included? =
-      if files_included != known_files do
-        Credo.Sources.filename_matches?(filename, files_included)
-      else
-        true
-      end
-
-    file_excluded? =
-      if files_excluded != [] do
-        Credo.Sources.filename_matches?(filename, files_excluded)
-      else
-        false
-      end
-
-    file_included? && !file_excluded?
   end
 end
