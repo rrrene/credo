@@ -3,8 +3,8 @@
 ## 1.8.0-rc.0
 
 - Credo now supports `--format github` to format output for GitHub Actions annotations
-- `Readability.SinglePipe` now supports `:allow_lists` and `:allow_maps` parameters
-- `Design.AliasUsage` now supports an `:include_struct_literals` parameter
+- `Credo.Check.Readability.SinglePipe` now supports `:allow_lists` and `:allow_maps` parameters
+- `Credo.Check.Design.AliasUsage` now supports an `:include_struct_literals` parameter
 
 But the main topic for Credo 1.8 will be "faster CI builds", especially for larger codebases.
 
