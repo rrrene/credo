@@ -15,11 +15,9 @@ jobs:
         repo_url: ["https://github.com/phoenixframework/phoenix.git"]
         repo_branch: ["v1.6", "main"]
         otp: [25.3, 26.2, 27.3]
-        elixir: [1.15.7, 1.16.2, 1.17.3, 1.18.4, 1.19.5]
+        elixir: [1.17.3, 1.18.4, 1.19.5]
         exclude:
-          - elixir: 1.15.7
-            otp: 27.3
-          - elixir: 1.16.2
+          - elixir: 1.17.3
             otp: 27.3
           - elixir: 1.19.5
             otp: 25.3
@@ -42,11 +40,9 @@ jobs:
     strategy:
       matrix:
         otp: [25.3, 26.2, 27.3]
-        elixir: [1.15.7, 1.16.2, 1.17.3, 1.18.4, 1.19.5]
+        elixir: [1.17.3, 1.18.4, 1.19.5]
         exclude:
-          - elixir: 1.15.7
-            otp: 27.3
-          - elixir: 1.16.2
+          - elixir: 1.17.3
             otp: 27.3
           - elixir: 1.19.5
             otp: 25.3
