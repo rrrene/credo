@@ -22,4 +22,29 @@ defmodule Credo.Check.RunnerTest do
 
     assert [{Credo.Check.Readability.ModuleDoc, Path.join(@fixture, "lib/included.ex")}] == filenames
   end
+
+  # `IoInspect` uses `managed_traversal: :ast`, `LargeNumbers` uses `managed_traversal: :tokens`.
+  @managed_fixture "test/fixtures/check_files_managed_traversal"
+
+  test "it applies a check's `files: %{included: ...}` glob with braces to checks using managed traversal" do
+    assert [
+             {Credo.Check.Readability.LargeNumbers, "lib/nested/nested.ex"},
+             {Credo.Check.Warning.IoInspect, "lib/nested/nested.ex"}
+           ] == run_managed_fixture("brace.exs")
+  end
+
+  test "it applies a check's `files: %{excluded: ...}` relative to the working dir to checks using managed traversal" do
+    assert [
+             {Credo.Check.Readability.LargeNumbers, "lib/top.ex"},
+             {Credo.Check.Warning.IoInspect, "lib/top.ex"}
+           ] == run_managed_fixture("excluded.exs")
+  end
+
+  defp run_managed_fixture(config_file) do
+    ["--working-dir", @managed_fixture, "--config-file", Path.join(@managed_fixture, config_file)]
+    |> IntegrationTest.run()
+    |> Credo.Execution.get_issues()
+    |> Enum.map(&{&1.check, &1.filename |> Path.expand() |> Path.relative_to(Path.expand(@managed_fixture))})
+    |> Enum.sort()
+  end
 end

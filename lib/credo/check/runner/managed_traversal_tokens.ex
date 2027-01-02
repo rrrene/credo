@@ -1,5 +1,4 @@
 defmodule Credo.Check.Runner.ManagedTraversal.Tokens do
-  alias Credo.Execution
   alias Credo.Check.Runner.ManagedTraversal
 
   def to_stream(exec, checks)
@@ -8,17 +7,13 @@ defmodule Credo.Check.Runner.ManagedTraversal.Tokens do
   def to_stream(_, []), do: nil
 
   def to_stream(%Credo.Execution{} = exec, [_ | _] = check_tuples) do
-    source_files = Execution.get_source_files(exec)
-    filenames = Enum.map(source_files, & &1.filename)
-
-    Task.async_stream(source_files, &run_source_file(exec, check_tuples, filenames, &1),
-      timeout: :infinity,
-      ordered: false
-    )
+    exec
+    |> ManagedTraversal.source_files_with_checks(check_tuples)
+    |> Task.async_stream(&run_source_file(exec, &1), timeout: :infinity, ordered: false)
   end
 
-  defp run_source_file(exec, check_tuples, filenames, source_file) do
-    managed_ctx = ManagedTraversal.build_context_for_all_checks(source_file, check_tuples, filenames)
+  defp run_source_file(exec, {source_file, check_tuples}) do
+    managed_ctx = ManagedTraversal.build_context_for_all_checks(source_file, check_tuples)
 
     source_file
     |> Credo.Code.Token.reduce(&handle_reduce/4, managed_ctx)
