@@ -244,6 +244,30 @@ defmodule Credo.Check.Readability.MaxLineLengthTest do
     |> refute_issues()
   end
 
+  test "it should NOT report a violation if long strings are followed by several tokens" do
+    ~S'''
+    def fun do
+      [{1, "long string, right? 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 == 2"}, 2]
+    end
+    '''
+    |> to_source_file
+    |> run_check(@described_check, max_length: 80, ignore_strings: true)
+    |> refute_issues()
+  end
+
+  test "it should NOT report private functions, macros and functions without parens if definitions are excluded" do
+    ~S'''
+    defmodule CredoSampleModule do
+      defp some_fun({atom, meta, arguments} = ast, issues, source_file, max_complexity), do: issues
+      defmacro some_macro({atom, meta, arguments} = ast, issues, source_file, max_complexity), do: issues
+      def some_fun_without_parens_and_with_a_really_long_name_that_goes_on_and_on_and_on_and_on, do: nil
+    end
+    '''
+    |> to_source_file
+    |> run_check(@described_check, max_length: 80, ignore_definitions: true)
+    |> refute_issues()
+  end
+
   #
   # cases raising issues
   #

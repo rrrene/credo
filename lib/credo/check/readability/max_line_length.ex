@@ -34,6 +34,8 @@ defmodule Credo.Check.Readability.MaxLineLength do
 
   import CredoTokenizer.Guards
 
+  @def_ops [:def, :defp, :defmacro]
+
   @doc false
   @impl true
   def run(%SourceFile{} = source_file, params) do
@@ -82,10 +84,8 @@ defmodule Credo.Check.Readability.MaxLineLength do
 
     tokens_by_line =
       if ignore_strings do
-        Enum.reject(tokens_by_line, fn
-          [_eol, {{:string, _}, {_, column, _, _}, _, _} | _tokens] -> column < max_length
-          [_eol, _, {{:string, _}, {_, column, _, _}, _, _} | _tokens] -> column < max_length
-          _ -> false
+        Enum.reject(tokens_by_line, fn [{_type, {line_no, column, _, _}, _value, _info} = _eol | line_tokens] ->
+          column - string_contents_length(line_tokens, line_no) <= max_length
         end)
       else
         tokens_by_line
@@ -118,10 +118,7 @@ defmodule Credo.Check.Readability.MaxLineLength do
     tokens_by_line =
       if ignore_definitions do
         Enum.reject(tokens_by_line, fn line_tokens ->
-          match?(
-            [{{:identifier, nil}, _, :def, nil} | [{{:paren_identifier, nil}, _, _, nil} | _tokens]],
-            Enum.reverse(line_tokens)
-          )
+          match?({{:identifier, nil}, _, def_op, nil} when def_op in @def_ops, List.last(line_tokens))
         end)
       else
         tokens_by_line
@@ -138,6 +135,18 @@ defmodule Credo.Check.Readability.MaxLineLength do
       _, issues ->
         issues
     end)
+  end
+
+  # Returns how many characters of the given line are inside of strings (not counting the quotes).
+  defp string_contents_length(line_tokens, line_no) do
+    line_tokens
+    |> Enum.map(fn
+      {{:string, _}, {^line_no, column, ^line_no, column_end}, _, _} -> column_end - column - 2
+      # multi-line string ending on this line
+      {{:string, _}, {_, _, ^line_no, column_end}, _, _} -> column_end - 2
+      _ -> 0
+    end)
+    |> Enum.sum()
   end
 
   defp contains_url?("" <> contents) do
