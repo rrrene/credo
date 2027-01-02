@@ -602,4 +602,106 @@ defmodule Credo.Check.Warning.ExpensiveEmptyEnumCheckTest do
     |> run_check(@described_check)
     |> assert_issues(2)
   end
+
+  test "it should report when checking if piped Enum.count/1 is 0" do
+    """
+    defmodule CredoSampleModule do
+      def some_function(enum) do
+        if enum |> Enum.count() == 0 do
+          "empty"
+        else
+          "not empty"
+        end
+      end
+    end
+    """
+    |> to_source_file
+    |> run_check(@described_check)
+    |> assert_issue(%{message: ~r/Enum.empty/, trigger: "Enum.count"})
+  end
+
+  test "it should report when checking if piped Enum.count/2 is 0" do
+    """
+    defmodule CredoSampleModule do
+      def some_function(enum) do
+        if enum |> Enum.filter(&is_nil/1) |> Enum.count(&is_nil/1) == 0 do
+          "empty"
+        else
+          "not empty"
+        end
+      end
+    end
+    """
+    |> to_source_file
+    |> run_check(@described_check)
+    |> assert_issue(%{message: ~r/Enum.any/, trigger: "Enum.count"})
+  end
+
+  test "it should report when checking if piped length is 0" do
+    """
+    defmodule CredoSampleModule do
+      def some_function(some_list) do
+        if some_list |> length() == 0 do
+          "empty"
+        else
+          "not empty"
+        end
+      end
+    end
+    """
+    |> to_source_file
+    |> run_check(@described_check)
+    |> assert_issue(%{message: ~r/empty list/, trigger: "length"})
+  end
+
+  test "it should report when checking if 1 is greater than Enum.count" do
+    """
+    defmodule CredoSampleModule do
+      def some_function(enum) do
+        if 1 > Enum.count(enum) do
+          "empty"
+        else
+          "not empty"
+        end
+      end
+    end
+    """
+    |> to_source_file
+    |> run_check(@described_check)
+    |> assert_issue(%{message: ~r/Enum.empty/, trigger: "Enum.count"})
+  end
+
+  test "it should report when checking if 1 is greater than length" do
+    """
+    defmodule CredoSampleModule do
+      def some_function(some_list) do
+        if 1 > length(some_list) do
+          "empty"
+        else
+          "not empty"
+        end
+      end
+    end
+    """
+    |> to_source_file
+    |> run_check(@described_check)
+    |> assert_issue(%{message: ~r/empty list/, trigger: "length"})
+  end
+
+  test "it should NOT report piped Enum.count compared to non-zero" do
+    """
+    defmodule CredoSampleModule do
+      def some_function(enum) do
+        if enum |> Enum.count() == 3 do
+          "has 3"
+        else
+          "something else"
+        end
+      end
+    end
+    """
+    |> to_source_file
+    |> run_check(@described_check)
+    |> refute_issues()
+  end
 end
