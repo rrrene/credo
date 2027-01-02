@@ -173,8 +173,8 @@ defmodule Credo.ConfigBuilder do
 
   # add_switch_crash_on_error
 
-  defp add_switch_crash_on_error(exec, %{crash_on_error: true}) do
-    put_config(exec, :crash_on_error, true)
+  defp add_switch_crash_on_error(exec, %{crash_on_error: crash_on_error}) when is_boolean(crash_on_error) do
+    put_config(exec, :crash_on_error, crash_on_error)
   end
 
   defp add_switch_crash_on_error(exec, _), do: exec
